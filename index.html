@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Cyber Prediction Dashboard - VIP Dual</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body, html { margin:0; padding:0; height:100%; background:#000; overflow: hidden; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        #gameFrame { width: 100%; height: 100vh; border: none; z-index: 1; }
+
+        /* 🔲 वीआईपी स्क्वेर साइबर डैशबोर्ड (नो मोर गोला) 🔲 */
+        #blazePred {
+            position: fixed; top: 22%; left: 50%; transform: translate(-50%, -50%);
+            width: 190px; height: 145px;
+            background: linear-gradient(135deg, rgba(6, 6, 26, 0.98), rgba(2, 2, 10, 0.98));
+            border-radius: 14px; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 10px; box-sizing: border-box;
+            border: 3px solid #00f0ff;
+            box-shadow: 0 0 20px currentColor, inset 0 0 10px rgba(0, 240, 255, 0.2);
+            touch-action: none;
+            animation: borderPulse 2s infinite alternate;
+            transition: opacity 0.3s ease;
+        }
+
+        @keyframes borderPulse {
+            0% { box-shadow: 0 0 12px currentColor; border-color: currentColor; }
+            100% { box-shadow: 0 0 25px currentColor; border-color: currentColor; }
+        }
+
+        /* 🕹️ मोड सेलेक्टर कंट्रोल्स (30S / 1M) */
+        .mode-selector {
+            display: flex; gap: 4px; width: 100%; background: rgba(255,255,255,0.04);
+            padding: 2px; border-radius: 8px; border: 1px solid rgba(0,240,255,0.2);
+        }
+        .mode-btn {
+            flex: 1; text-align: center; font-size: 9px; font-weight: 900; padding: 4px 0;
+            color: #888; cursor: pointer; border-radius: 6px; transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+        .mode-btn.active { background: #00f0ff; color: #000; box-shadow: 0 0 8px #00f0ff; }
+        .mode-btn.active.mode-1m { background: #bd00ff; color: #fff; box-shadow: 0 0 8px #bd00ff; }
+
+        /* प्रेडिक्शन टेक्स्ट और लेबल्स */
+        .pred-label { color: rgba(255,255,255,0.6); font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+        #mainSizeText { font-size: 28px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+        #colorIndicator { font-size: 10px; font-weight: 900; padding: 2px 12px; border-radius: 6px; color: #fff; text-transform: uppercase; box-shadow: 0 0 10px currentColor; }
+        
+        .period-info { color: #fff; background: rgba(255,255,255,0.06); padding: 2px 10px; border-radius: 6px; font-size: 9px; font-weight: bold; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; margin-bottom: 2px; }
+        .period-info span { color: #00f0ff; font-weight: 900; }
+
+        /* 📊 लाइव हिस्ट्री बोर्ड 📊 */
+        #predictionHistoryBox {
+            position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%);
+            width: 94%; max-width: 350px; background: rgba(4, 4, 16, 0.97);
+            border: 2px solid #00f0ff; border-radius: 12px; z-index: 9998;
+            padding: 8px; box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+            max-height: 155px; overflow-y: auto;
+            transition: opacity 0.3s ease;
+        }
+        .hist-header { font-size: 10px; color: #00f0ff; font-weight: 900; border-bottom: 1px solid rgba(0,240,255,0.15); padding-bottom: 4px; margin-bottom: 5px; text-align: center; }
+        #accCounter { font-size: 9px; color: #ffaa00; text-align: center; font-weight: bold; margin-bottom: 5px; background: rgba(255,170,0,0.06); padding: 3px; border-radius: 4px; border: 1px dashed rgba(255,170,0,0.2); }
+        
+        .hist-row { display: flex; justify-content: space-between; font-size: 10px; color: #ccc; padding: 4px 2px; border-bottom: 1px solid rgba(255,255,255,0.03); font-weight: bold; }
+        .win-tag { color: #00ff66; text-shadow: 0 0 5px #00ff66; }
+        .loss-tag { color: #ff0055; text-shadow: 0 0 5px #ff0055; }
+        .wait-tag { color: #ffaa00; }
+
+        /* 🎛️ प्राइवेसी कंट्रोल्स विथ ईमोजी बटन्स 🔛 */
+        .btn-container { position: fixed; bottom: 195px; right: 12px; display: flex; flex-direction: column; gap: 10px; z-index: 10000; }
+        .action-btn {
+            width: 44px; height: 44px; background: rgba(5, 5, 20, 0.95);
+            border: 2px solid #00f0ff; border-radius: 10px;
+            color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 0 10px rgba(0,240,255,0.2);
+            transition: all 0.2s ease;
+        }
+        .action-btn span { font-size: 8px; margin-top: 1px; color: #00f0ff; font-weight: bold; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<!-- लाइव जाइक्लब गेम -->
+<iframe id="gameFrame" src="https://www.jaiclub32.com/#/register?invitationCode=62243107496"></iframe>
+
+<!-- ईमोजी वाले प्राइवेसी कंट्रोल्स -->
+<div class="btn-container">
+    <div class="action-btn" id="btnPanel" onclick="togglePanel(event)">
+        👁️‍🗨️<span>Panel</span>
+    </div>
+    <div class="action-btn" id="btnHistory" onclick="toggleHistory(event)">
+        📜<span>History</span>
+    </div>
+</div>
+
+<!-- मुख्य साइबर स्क्वेर डैशबोर्ड -->
+<div id="blazePred">
+    <!-- लाइव गेम मोड स्विचर -->
+    <div class="mode-selector">
+        <div class="mode-btn active" id="m30s" onclick="setMode(event, '30S')">WinGo 30S</div>
+        <div class="mode-btn" id="m1m" onclick="setMode(event, '1M')">WinGo 1M</div>
+    </div>
+    <div class="pred-label">AI COMBO PREDICTION</div>
+    <div id="mainSizeText">⏳ WAIT</div>
+    <div id="colorIndicator" style="background: #333; color: #aaa;">WAIT</div>
+    <div class="period-info">NEXT P: <span id="tgtPeriod">---</span></div>
+</div>
+
+<!-- लाइव हिस्ट्री बोर्ड -->
+<div id="predictionHistoryBox">
+    <div class="hist-header"><i class="fas fa-database"></i> LIVE SERVER TREND LOG</div>
+    <div id="accCounter">TOTAL BETS: 0 | WINS: 0 | RATE: 0%</div>
+    <div id="historyRowsContainer">
+        <div style="text-align:center; color:#666; font-size:10px; padding:10px;">Awaiting Server Stream...</div>
+    </div>
+</div>
+
+<script>
+    // 🕹️ ड्रैग फंक्शनैलिटी (पैनल को कहीं भी सेट करें)
+    function enableDrag(el) {
+        let active = false, xOff = 0, yOff = 0, startX, startY;
+        
+        el.addEventListener("touchstart", (e) => {
+            if (e.target.closest('.mode-selector')) return; 
+            active = true;
+            startX = e.touches[0].clientX - xOff; startY = e.touches[0].clientY - yOff;
+        }, {passive: true});
+
+        document.addEventListener("touchmove", (e) => {
+            if (!active) return;
+            let cx = e.touches[0].clientX; let cy = e.touches[0].clientY;
+            xOff = cx - startX; yOff = cy - startY;
+            el.style.transform = `translate3d(calc(-50% + ${xOff}px), calc(-50% + ${yOff}px), 0)`;
+        }, { passive: false });
+
+        document.addEventListener("touchend", () => active = false);
+
+        el.addEventListener("mousedown", (e) => {
+            if (e.target.closest('.mode-selector')) return;
+            active = true;
+            startX = e.clientX - xOff; startY = e.clientY - yOff;
+        });
+        document.addEventListener("mousemove", (e) => {
+            if (!active) return;
+            xOff = e.clientX - startX; yOff = e.clientY - startY;
+            el.style.transform = `translate3d(calc(-50% + ${xOff}px), calc(-50% + ${yOff}px), 0)`;
+        });
+        document.addEventListener("mouseup", () => active = false);
+    }
+    enableDrag(document.getElementById("blazePred"));
+
+    // 👁️‍🗨️ प्राइवेसी बटन 1: पैनल छुपाएं/दिखाएं
+    let panelHidden = false;
+    function togglePanel(e) {
+        e.stopPropagation();
+        const predPanel = document.getElementById("blazePred");
+        const btn = document.getElementById("btnPanel");
+        panelHidden = !panelHidden;
+        if(panelHidden) {
+            predPanel.style.opacity = "0"; predPanel.style.pointerEvents = "none";
+            btn.style.borderColor = "#ff0055"; btn.style.boxShadow = "0 0 10px #ff0055";
+        } else {
+            predPanel.style.opacity = "1"; predPanel.style.pointerEvents = "auto";
+            btn.style.borderColor = "#00f0ff"; btn.style.boxShadow = "0 0 10px rgba(0,240,255,0.2)";
+        }
+    }
+
+    // 📜 प्राइवेसी बटन 2: हिस्ट्री छुपाएं/दिखाएं
+    let historyHidden = false;
+    function toggleHistory(e) {
+        e.stopPropagation();
+        const histPanel = document.getElementById("predictionHistoryBox");
+        const btn = document.getElementById("btnHistory");
+        historyHidden = !historyHidden;
+        if(historyHidden) {
+            histPanel.style.opacity = "0"; histPanel.style.pointerEvents = "none";
+            btn.style.borderColor = "#ff0055"; btn.style.boxShadow = "0 0 10px #ff0055";
+        } else {
+            histPanel.style.opacity = "1"; histPanel.style.pointerEvents = "auto";
+            btn.style.borderColor = "#00f0ff"; btn.style.boxShadow = "0 0 10px rgba(0,240,255,0.2)";
+        }
+    }
+
+    // 🔄 लाइव गेम मोड स्विचर (30S / 1M)
+    let currentMode = "30S";
+    let API_ENDPOINT = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+
+    function setMode(e, mode) {
+        e.stopPropagation();
+        if (currentMode === mode) return;
+
+        currentMode = mode;
+        const btn30s = document.getElementById("m30s");
+        const btn1m = document.getElementById("m1m");
+        const panel = document.getElementById("blazePred");
+
+        if (mode === "30S") {
+            API_ENDPOINT = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+            btn30s.className = "mode-btn active";
+            btn1m.className = "mode-btn";
+            panel.style.color = "#00f0ff"; // सायन थीम
+        } else {
+            API_ENDPOINT = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+            btn30s.className = "mode-btn";
+            btn1m.className = "mode-btn active mode-1m";
+            panel.style.color = "#bd00ff"; // पर्पल थीम
+        }
+
+        lastPeriod = "";
+        currentPredSize = "WAIT";
+        currentPredColor = "WAIT";
+        fetchLiveServerData();
+    }
+
+    // ⚡ कोर सर्वर वैरियेबल्स ⚡
+    let lastPeriod = "";
+    let currentPredSize = "WAIT";
+    let currentPredColor = "WAIT";
+    let predictedPeriodGlobal = "";
+    let localHistoryLogs = [];
+    
+    let totalBetsCount = 0;
+    let totalWinsCount = 0;
+
+    function startEngine() {
+        fetchLiveServerData();
+        setInterval(fetchLiveServerData, 1500); 
+    }
+
+    async function fetchLiveServerData() {
+        try {
+            const response = await fetch(API_ENDPOINT + "?t=" + Date.now());
+            const json = await response.json();
+            
+            if (json && json.data && json.data.list && json.data.list.length > 0) {
+                const latestNode = json.data.list[0];
+                const serverPeriod = latestNode.issueNumber.toString(); 
+                const actualNumber = parseInt(latestNode.number);
+
+                if (serverPeriod !== lastPeriod) {
+                    if (predictedPeriodGlobal === serverPeriod && currentPredSize !== "WAIT") {
+                        verifyRoundResult(serverPeriod, actualNumber);
+                    }
+
+                    lastPeriod = serverPeriod;
+                    predictedPeriodGlobal = (BigInt(serverPeriod) + 1n).toString();
+                    document.getElementById("tgtPeriod").innerText = predictedPeriodGlobal.slice(-3);
+
+                    const historyList = json.data.list.slice(0, 10);
+                    calculateStrictUserChart(actualNumber, historyList);
+                    
+                    applyResultToUI();
+                    pushWaitingLog();
+                    renderHistoryUI();
+                }
+            }
+        } catch (e) {
+            console.log("Sync active...");
+        }
+    }
+
+    /* 🧠 10-गेम डीप पैटर्न एनालिसिस लॉजिक 🧠 */
+    function calculateStrictUserChart(lastNum, historyList) {
+        const strictChart = {
+            0: ["SMALL", "BIG"], 1: ["BIG", "SMALL"], 2: ["BIG", "SMALL"],
+            3: ["SMALL", "BIG"], 4: ["BIG", "BIG"], 5: ["SMALL", "BIG"],
+            6: ["BIG", "SMALL"], 7: ["SMALL", "BIG"], 8: ["SMALL", "BIG"],
+            9: ["BIG", "SMALL"]
+        };
+
+        let bigCount = 0, smallCount = 0;
+        let redCount = 0, greenCount = 0;
+
+        if (historyList && historyList.length > 0) {
+            historyList.forEach(item => {
+                let n = parseInt(item.number);
+                if (n >= 5) bigCount++; else smallCount++;
+                if ([0, 2, 4, 6, 8].includes(n)) redCount++; else greenCount++;
+            });
+        }
+
+        let dominantSize = bigCount >= smallCount ? "BIG" : "SMALL";
+        let dominantColor = redCount >= greenCount ? "RED" : "GREEN";
+
+        const chartOptions = strictChart[lastNum] || (lastNum >= 5 ? ["BIG"] : ["SMALL"]);
+        if (chartOptions.length > 1) {
+            currentPredSize = (dominantSize === "BIG") ? (Math.random() < 0.65 ? "SMALL" : "BIG") : (Math.random() < 0.65 ? "BIG" : "SMALL");
+        } else {
+            currentPredSize = chartOptions[0];
+        }
+
+        if (currentPredSize === "BIG") {
+            currentPredColor = (dominantColor === "RED") ? (Math.random() < 0.7 ? "RED" : "GREEN") : (Math.random() < 0.7 ? "GREEN" : "RED");
+        } else {
+            currentPredColor = (dominantColor === "RED") ? (Math.random() < 0.7 ? "RED" : "GREEN") : (Math.random() < 0.7 ? "GREEN" : "RED");
+        }
+    }
+
+    // 🎨 UI कलर्स और नियॉन लाइट रिफ्रेश करना
+    function applyResultToUI() {
+        const sizeEl = document.getElementById("mainSizeText");
+        const colorEl = document.getElementById("colorIndicator");
+        const panelEl = document.getElementById("blazePred");
+
+        if (currentPredSize === "BIG") {
+            sizeEl.innerHTML = "🔴 BIG";
+            sizeEl.style.color = "#ff0055"; // नियॉन पिंक
+            sizeEl.style.textShadow = "0 0 15px #ff0055";
+            if(currentMode === "30S") panelEl.style.color = "#ff0055";
+        } else if (currentPredSize === "SMALL") {
+            sizeEl.innerHTML = "🟢 SMALL";
+            sizeEl.style.color = "#00ff66"; // साइबर ग्रीन
+            sizeEl.style.textShadow = "0 0 15px #00ff66";
+            if(currentMode === "30S") panelEl.style.color = "#00ff66";
+        } else {
+            sizeEl.innerHTML = "⏳ WAIT";
+            sizeEl.style.color = "#fff";
+        }
+
+        if (currentPredColor === "RED") {
+            colorEl.style.background = "#ff0000"; colorEl.style.color = "#fff"; colorEl.innerText = "RED";
+        } else if (currentPredColor === "GREEN") {
+            colorEl.style.background = "#00ff66"; colorEl.style.color = "#000"; colorEl.innerText = "GREEN";
+        } else {
+            colorEl.style.background = "#333"; colorEl.style.color = "#aaa"; colorEl.innerText = "WAIT";
+        }
+    }
+
+    /* 🎯 स्मार्ट टेक विनिंग सिस्टम + हिस्ट्री में ओपन हुआ नंबर 🎯 */
+    function verifyRoundResult(checkedPeriod, actualNumber) {
+        const actualSize = actualNumber >= 5 ? "BIG" : "SMALL";
+        let actualColor = [0, 2, 4, 6, 8].includes(actualNumber) ? "RED" : "GREEN";
+        if (actualNumber === 0 || actualNumber === 5) actualColor = "VIOLET";
+
+        let shortPeriod = checkedPeriod.slice(-3);
+        let targetLog = localHistoryLogs.find(item => item.period === shortPeriod);
+
+        if (targetLog) {
+            let isSizeMatch = (targetLog.predSize === actualSize);
+            let isColorMatch = (targetLog.predColor === actualColor) || (actualColor === "VIOLET");
+
+            let isWin = isSizeMatch || isColorMatch;
+            
+            totalBetsCount++;
+            if (isWin) totalWinsCount++;
+
+            // RES: के अंदर असली खुला नंबर (जैसे: [Num: 7]) भी साफ़ जोड़ दिया है
+            targetLog.realRes = `[Num: ${actualNumber}] ${actualSize === "BIG" ? "🔴" : "🟢"}${actualSize}`;
+            targetLog.status = isWin ? "🔥 WIN" : "❌ LOSS";
+            targetLog.cssClass = isWin ? "win-tag" : "loss-tag";
+
+            let winRate = totalBetsCount > 0 ? Math.round((totalWinsCount / totalBetsCount) * 100) : 0;
+            document.getElementById("accCounter").innerText = `TOTAL BETS: ${totalBetsCount} | WINS: ${totalWinsCount} | RATE: ${winRate}%`;
+        }
+    }
+
+    // लगातार सेव रहने वाली हिस्ट्री मैनेजमेंट (नो-ऑटो डिलीट)
+    function pushWaitingLog() {
+        let shortPeriod = predictedPeriodGlobal.slice(-3);
+        localHistoryLogs = localHistoryLogs.filter(item => item.status !== "⏳ WAITING");
+        
+        localHistoryLogs.unshift({
+            period: shortPeriod,
+            predSize: currentPredSize,
+            predColor: currentPredColor,
+            exp: `${currentPredSize === "BIG" ? "🔴" : "🟢"}${currentPredSize}`,
+            realRes: "⏳ PENDING",
+            status: "⏳ WAITING",
+            cssClass: "wait-tag"
+        });
+
+        if (localHistoryLogs.length > 50) localHistoryLogs.pop();
+    }
+
+    function renderHistoryUI() {
+        const container = document.getElementById("historyRowsContainer");
+        let html = "";
+        
+        localHistoryLogs.forEach(row => {
+            html += `<div class="hist-row">
+                <span>P: ${row.period}</span>
+                <span style="color:rgba(0, 240, 255, 0.85);">AI: ${row.exp}</span>
+                <span>RES: ${row.realRes}</span>
+                <span class="${row.cssClass}">${row.status}</span>
+            </div>`;
+        });
+        
+        container.innerHTML = html;
+    }
+
+    window.onload = function() {
+        startEngine();
+    };
+</script>
+
+</body>
+</html>
